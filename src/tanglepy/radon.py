@@ -1,6 +1,7 @@
 import numpy as np
 import skimage as ski
 
+
 class Sinogram:
     def __init__(self, img):
         self.img = img

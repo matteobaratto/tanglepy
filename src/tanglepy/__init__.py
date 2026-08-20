@@ -1,6 +1,48 @@
 import argparse
 import configparser
 
+import matplotlib.pyplot as plt
+
+from tanglepy.greedy import (
+    find_all_strings,
+    get_pins_positions,
+    get_string_art,
+    precompute_strings,
+)
+from tanglepy.load import load_image, preprocess_image_greedy, preprocess_image_radon
+
+
+def pipeline_greedy(config: configparser.ConfigParser) -> None:
+    path_to_image = config["DEFAULT"].get("path_to_image")
+    path_to_output = config["DEFAULT"].get("path_to_output")
+    n_pins = config["greedy_settings"].getint("n_pins")
+    n_pins_to_skip = config["greedy_settings"].getint("n_adjacent_pins_to_skip")
+    preprocess_rescale_dims = config["greedy_settings"].getint("preprocess_rescale_dim")
+    preprocess_grayscale = config["DEFAULT"].getboolean("greyscale")
+
+    strings_n = config["greedy_settings"].getint("n_strings")
+    strings_weight = config["greedy_settings"].getint("strings_weight")
+    final_output_resolution = config["DEFAULT"].getint("output_resolution")
+
+    img = load_image(path_to_image, grey_scale=preprocess_grayscale)
+    img_processed = preprocess_image_greedy(img, rescale_dim=preprocess_rescale_dims)
+
+    M = img_processed.shape[0]
+    pins = get_pins_positions(n_pins, M)
+    strings = precompute_strings(pins, M, n_pins_to_skip)
+    string_path = find_all_strings(
+        img_processed, pins, strings, strings_n, strings_weight
+    )
+    img_final = get_string_art(string_path, final_output_resolution, n_pins)
+
+    plt.imshow(img_final)
+    plt.savefig(path_to_output, dpi=300, bbox_inches="tight", pad_inches=0)
+
+
+def pipeline_radon(config: configparser.ConfigParser) -> None:
+    pass
+
+
 def main(*args, **kwargs) -> None:
 
     parser = argparse.ArgumentParser(description="TBD")
@@ -10,4 +52,17 @@ def main(*args, **kwargs) -> None:
     config = configparser.ConfigParser()
     config.read(args.path_to_config)
 
-    pass
+    if not config.sections():
+        raise ValueError("No sections found in the config file.")
+
+    for section in config.sections():
+        if config.has_option(section, "pipeline"):
+            pipeline = config.get(section, "pipeline")
+            if pipeline == "greedy":
+                pipeline_greedy(config)
+            elif pipeline == "radon":
+                pipeline_radon(config)
+            else:
+                raise ValueError(f"Unknown pipeline: {pipeline}")
+        else:
+            raise ValueError(f"No pipeline specified in section: {section}")
