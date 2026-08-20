@@ -27,7 +27,6 @@ class Sinogram:
         sinogram_normalized = self.sinogram / self.L[:, None]
         self.sinogram = sinogram_normalized
         self.sinogram_buffer = sinogram_normalized.copy()
-        return self
 
     def remove_line_contribution(self):
         """

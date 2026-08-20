@@ -1,5 +1,6 @@
 import argparse
 import configparser
+import os
 
 import matplotlib.pyplot as plt
 
@@ -36,12 +37,22 @@ def pipeline_greedy(config: configparser.ConfigParser) -> None:
     )
     img_final = get_string_art(string_path, final_output_resolution, n_pins)
 
-    plt.imshow(img_final)
-    plt.savefig(path_to_output, dpi=300, bbox_inches="tight", pad_inches=0)
+    if not os.path.exists(path_to_output):
+        os.makedirs(path_to_output)
+
+    plt.imshow(img_final, cmap="gray")
+    plt.axis("off")
+    plt.savefig(
+        os.path.join(path_to_output, "greedy.png"),
+        dpi=300,
+        bbox_inches="tight",
+        pad_inches=0,
+    )
 
 
 def pipeline_radon(config: configparser.ConfigParser) -> None:
     path_to_image = config["DEFAULT"].get("path_to_image")
+    path_to_output = config["DEFAULT"].get("path_to_output")
     rescale_factor = config["radon_settings"].getfloat("preprocess_rescale_factor")
     n_strings = config["radon_settings"].getint("n_strings")
     output_resolution = config["DEFAULT"].getint("output_resolution")
@@ -49,14 +60,24 @@ def pipeline_radon(config: configparser.ConfigParser) -> None:
     img = load_image(path_to_image)
     img = preprocess_image_radon(img, rescale_factor=rescale_factor)
     sinogram = Sinogram(img)
-    sinogram_normalized = sinogram.normalize_sinogram()
+    sinogram.normalize_sinogram()
 
     for _ in range(n_strings):
         sinogram.remove_line_contribution()
 
     img_final = sinogram.get_string_art(resolution=output_resolution)
-    plt.imshow(img_final)
-    plt.savefig(path_to_output, dpi=300, bbox_inches="tight", pad_inches=0)
+
+    if not os.path.exists(path_to_output):
+        os.makedirs(path_to_output)
+
+    plt.imshow(img_final, cmap="gray")
+    plt.axis("off")
+    plt.savefig(
+        os.path.join(path_to_output, "radon.png"),
+        dpi=300,
+        bbox_inches="tight",
+        pad_inches=0,
+    )
 
 
 def main(*args, **kwargs) -> None:
@@ -72,13 +93,14 @@ def main(*args, **kwargs) -> None:
         raise ValueError("No sections found in the config file.")
 
     for section in config.sections():
-        if config.has_option(section, "pipeline"):
-            pipeline = config.get(section, "pipeline")
-            if pipeline == "greedy":
-                pipeline_greedy(config)
-            elif pipeline == "radon":
-                pipeline_radon(config)
-            else:
-                raise ValueError(f"Unknown pipeline: {pipeline}")
+
+        if section not in ["greedy_settings", "radon_settings"]:
+            raise ValueError(f"Unknown section: {section}")
+        
+        if section == "greedy_settings":
+            pipeline_greedy(config)
+        elif section == "radon_settings":
+            pipeline_radon(config)
         else:
-            raise ValueError(f"No pipeline specified in section: {section}")
+            raise ValueError(f"Unknown pipeline: {section}")
+
