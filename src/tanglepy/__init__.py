@@ -10,6 +10,7 @@ from tanglepy.greedy import (
     precompute_strings,
 )
 from tanglepy.load import load_image, preprocess_image_greedy, preprocess_image_radon
+from tanglepy.radon import Sinogram
 
 
 def pipeline_greedy(config: configparser.ConfigParser) -> None:
@@ -40,7 +41,22 @@ def pipeline_greedy(config: configparser.ConfigParser) -> None:
 
 
 def pipeline_radon(config: configparser.ConfigParser) -> None:
-    pass
+    path_to_image = config["DEFAULT"].get("path_to_image")
+    rescale_factor = config["radon_settings"].getfloat("preprocess_rescale_factor")
+    n_strings = config["radon_settings"].getint("n_strings")
+    output_resolution = config["DEFAULT"].getint("output_resolution")
+
+    img = load_image(path_to_image)
+    img = preprocess_image_radon(img, rescale_factor=rescale_factor)
+    sinogram = Sinogram(img)
+    sinogram_normalized = sinogram.normalize_sinogram()
+
+    for _ in range(n_strings):
+        sinogram.remove_line_contribution()
+
+    img_final = sinogram.get_string_art(resolution=output_resolution)
+    plt.imshow(img_final)
+    plt.savefig(path_to_output, dpi=300, bbox_inches="tight", pad_inches=0)
 
 
 def main(*args, **kwargs) -> None:
