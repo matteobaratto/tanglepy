@@ -14,6 +14,43 @@ from tanglepy.load import load_image, preprocess_image_greedy, preprocess_image_
 from tanglepy.radon import Sinogram
 
 
+def check_config_default(config: configparser.ConfigParser) -> None:
+    required_options = [
+        "path_to_image",
+        "path_to_output",
+        "output_resolution",
+        "output_format",
+        "greyscale",
+    ]
+    for option in required_options:
+        if not config["DEFAULT"].has_option(option):
+            raise ValueError(f"Missing required option in DEFAULT section: {option}")
+
+
+def check_config_greedy(config: configparser.ConfigParser) -> None:
+    required_options = [
+        "n_pins",
+        "n_adjacent_pins_to_skip",
+        "preprocess_rescale_dim",
+        "n_strings",
+        "strings_weight",
+    ]
+    for option in required_options:
+        if not config["greedy_settings"].has_option(option):
+            raise ValueError(
+                f"Missing required option in greedy_settings section: {option}"
+            )
+
+
+def check_config_radon(config: configparser.ConfigParser) -> None:
+    required_options = ["preprocess_rescale_factor", "n_strings"]
+    for option in required_options:
+        if not config["radon_settings"].has_option(option):
+            raise ValueError(
+                f"Missing required option in radon_settings section: {option}"
+            )
+
+
 def pipeline_greedy(config: configparser.ConfigParser) -> None:
     path_to_image = config["DEFAULT"].get("path_to_image")
     path_to_output = config["DEFAULT"].get("path_to_output")
@@ -92,15 +129,17 @@ def main(*args, **kwargs) -> None:
     if not config.sections():
         raise ValueError("No sections found in the config file.")
 
-    for section in config.sections():
+    check_config_default(config)
 
+    for section in config.sections():
         if section not in ["greedy_settings", "radon_settings"]:
             raise ValueError(f"Unknown section: {section}")
-        
+
         if section == "greedy_settings":
+            check_config_greedy(config)
             pipeline_greedy(config)
         elif section == "radon_settings":
+            check_config_radon(config)
             pipeline_radon(config)
         else:
             raise ValueError(f"Unknown pipeline: {section}")
-
