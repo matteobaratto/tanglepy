@@ -55,4 +55,7 @@ The package can also be imported directly and used as a python module:
 import tanglepy
 ```
 
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
