@@ -9,7 +9,3 @@ wheels/
 # Virtual environments
 .venv
 
-# Dev and test files
-outputs/
-examples/
-
