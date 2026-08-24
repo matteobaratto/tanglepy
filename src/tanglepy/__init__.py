@@ -119,8 +119,18 @@ def pipeline_radon(config: configparser.ConfigParser) -> None:
 
 def main(*args, **kwargs) -> None:
 
-    parser = argparse.ArgumentParser(description="TBD")
-    parser.add_argument("path_to_config", help="Path to the config file.")
+    parser = argparse.ArgumentParser(
+        description=(
+            "Generate string art from an input image using the greedy and/or "
+            "Radon transform-based reconstruction methods. "
+            "The pipelines and their parameters are specified in a configuration file."
+        )
+    )
+
+    parser.add_argument(
+        "path_to_config",
+        help="Path to the configuration file specifying the input, output, and pipeline settings.",
+    )
     args = parser.parse_args()
 
     config = configparser.ConfigParser()
